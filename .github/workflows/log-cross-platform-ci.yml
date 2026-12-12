@@ -32,7 +32,6 @@ permissions:
 
 env:
   BUILD_JOBS: 2
-  VIX_GIT_BRANCH: dev
 
 jobs:
   build-test-package:
@@ -66,14 +65,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Checkout utils dependency
-        uses: actions/checkout@v4
-        with:
-          repository: vixcpp/utils
-          ref: ${{ env.VIX_GIT_BRANCH }}
-          path: utils
-          fetch-depth: 0
-
       - name: Setup CMake
         uses: lukka/get-cmake@latest
 
@@ -104,31 +95,6 @@ jobs:
             spdlog \
             fmt || true
 
-      - name: Configure and build utils (Unix)
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          set -euxo pipefail
-          cmake -S utils -B utils/build -G Ninja \
-            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
-            -DCMAKE_INSTALL_PREFIX="$PWD/stage"
-          cmake --build utils/build --parallel ${BUILD_JOBS}
-          cmake --install utils/build
-
-      - name: Configure and build utils (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          cmake -S utils -B utils/build `
-            -DCMAKE_INSTALL_PREFIX="$PWD/stage"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          cmake --build utils/build --config ${{ matrix.build_type }} --parallel $env:BUILD_JOBS
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          cmake --install utils/build --config ${{ matrix.build_type }}
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
       - name: Configure log (Unix)
         if: runner.os != 'Windows'
         shell: bash
@@ -137,7 +103,6 @@ jobs:
           cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
             -DVIX_LOG_BUILD_TESTS=ON \
-            -DVIX_LOG_FETCH_UTILS=OFF \
             -DCMAKE_PREFIX_PATH="$PWD/stage" \
             -DCMAKE_INSTALL_PREFIX="$PWD/stage"
 
@@ -147,7 +112,6 @@ jobs:
         run: |
           cmake -S . -B build `
             -DVIX_LOG_BUILD_TESTS=ON `
-            -DVIX_LOG_FETCH_UTILS=OFF `
             -DCMAKE_PREFIX_PATH="$PWD/stage" `
             -DCMAKE_INSTALL_PREFIX="$PWD/stage"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -275,11 +239,6 @@ jobs:
           cp -f build/CMakeFiles/CMakeOutput.log logs/ 2>/dev/null || true
           cp -f build/CMakeFiles/CMakeError.log logs/ 2>/dev/null || true
           cp -f build/CMakeFiles/CMakeConfigureLog.yaml logs/ 2>/dev/null || true
-
-          cp -f utils/build/CMakeCache.txt logs/utils_CMakeCache.txt 2>/dev/null || true
-          cp -f utils/build/CMakeFiles/CMakeOutput.log logs/utils_CMakeOutput.log 2>/dev/null || true
-          cp -f utils/build/CMakeFiles/CMakeError.log logs/utils_CMakeError.log 2>/dev/null || true
-          cp -f utils/build/CMakeFiles/CMakeConfigureLog.yaml logs/utils_CMakeConfigureLog.yaml 2>/dev/null || true
 
       - name: Upload logs
         if: failure()

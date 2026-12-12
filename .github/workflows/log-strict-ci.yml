@@ -39,7 +39,6 @@ env:
     libspdlog-dev
     libfmt-dev
   BUILD_JOBS: 2
-  VIX_GIT_BRANCH: dev
 
 jobs:
   build-test-sanitized:
@@ -52,15 +51,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-
-      - name: Fetch dependency
-        run: |
-          rm -rf ../utils
-          git clone --depth 1 --branch "${VIX_GIT_BRANCH}" https://github.com/vixcpp/utils.git ../utils
-
-      - name: Verify dependency
-        run: |
-          test -f ../utils/CMakeLists.txt || exit 1
 
       - name: Install deps
         run: |
@@ -83,7 +73,6 @@ jobs:
             -DCMAKE_BUILD_TYPE=Debug \
             -DVIX_LOG_BUILD_TESTS=ON \
             -DVIX_ENABLE_SANITIZERS=ON \
-            -DVIX_LOG_FETCH_UTILS=OFF
 
       - name: Build
         run: cmake --build build -j${BUILD_JOBS}
@@ -98,11 +87,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch dependency
-        run: |
-          rm -rf ../utils
-          git clone --depth 1 --branch "${VIX_GIT_BRANCH}" https://github.com/vixcpp/utils.git ../utils
-
       - name: Install deps
         run: |
           sudo apt-get update -y
@@ -113,7 +97,6 @@ jobs:
           cmake -G Ninja -S . -B build \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DVIX_LOG_BUILD_TESTS=ON \
-            -DVIX_LOG_FETCH_UTILS=OFF
 
       - name: clang-tidy
         run: |
@@ -130,11 +113,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch dependency
-        run: |
-          rm -rf ../utils
-          git clone --depth 1 --branch "${VIX_GIT_BRANCH}" https://github.com/vixcpp/utils.git ../utils
-
       - name: Install deps
         run: |
           sudo apt-get update -y
@@ -144,7 +122,6 @@ jobs:
         run: |
           cmake -G Ninja -S . -B build \
             -DVIX_LOG_BUILD_TESTS=ON \
-            -DVIX_LOG_FETCH_UTILS=OFF
 
       - name: Build
         run: cmake --build build -j${BUILD_JOBS}
@@ -162,29 +139,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Fetch dependency
-        run: |
-          rm -rf ../utils
-          git clone --depth 1 --branch "${VIX_GIT_BRANCH}" https://github.com/vixcpp/utils.git ../utils
-
       - name: Install deps
         run: |
           sudo apt-get update -y
           sudo apt-get install -y $DEPS
-
-      - name: Install utils
-        run: |
-          cmake -S ../utils -B ../utils/build \
-            -DCMAKE_INSTALL_PREFIX=$PWD/stage
-          cmake --build ../utils/build
-          cmake --install ../utils/build
 
       - name: Install log
         run: |
           cmake -S . -B build \
             -DCMAKE_PREFIX_PATH=$PWD/stage \
             -DCMAKE_INSTALL_PREFIX=$PWD/stage \
-            -DVIX_LOG_FETCH_UTILS=OFF
           cmake --build build
           cmake --install build
 
