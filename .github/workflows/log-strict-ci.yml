@@ -148,7 +148,7 @@ jobs:
         run: |
           cmake -S . -B build \
             -DCMAKE_PREFIX_PATH=$PWD/stage \
-            -DCMAKE_INSTALL_PREFIX=$PWD/stage \
+            -DCMAKE_INSTALL_PREFIX=$PWD/stage
           cmake --build build
           cmake --install build
 
