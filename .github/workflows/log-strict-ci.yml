@@ -43,7 +43,7 @@ env:
 jobs:
   build-test-sanitized:
     name: Sanitized Build and Tests (${{ matrix.compiler }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -82,7 +82,7 @@ jobs:
 
   static-analysis:
     name: Static Analysis
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -108,7 +108,7 @@ jobs:
 
   valgrind:
     name: Valgrind
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -134,7 +134,7 @@ jobs:
 
   package-smoke:
     name: Package Smoke
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -172,7 +172,7 @@ jobs:
   summary:
     name: Summary
     needs: [build-test-sanitized, static-analysis, valgrind, package-smoke]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - run: echo "Log strict CI passed"
