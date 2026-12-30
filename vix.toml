@@ -1,0 +1,41 @@
+format = 2
+
+[project]
+name = "vix-log"
+cxx-standard = "c++20"
+
+[[targets]]
+name = "log"
+kind = "static"
+output-name = "vix_log"
+default-build = false
+includes = { public = ["include"] }
+compile = { private = { warnings = "strict" } }
+sources = [
+  "src/GlobalLog.cpp",
+  "src/LogAdapter.cpp",
+  "src/Logger.cpp",
+]
+
+[[targets.local-uses]]
+member = "fmt"
+target = "fmt"
+visibility = "public"
+
+[[targets.local-uses]]
+member = "spdlog"
+target = "spdlog"
+visibility = "private"
+
+[[targets]]
+name = "log-test"
+kind = "executable"
+default-build = false
+sources = ["test/log_test.cpp"]
+uses = { private = ["log"] }
+compile = { private = { assertions = true } }
+
+[[tests]]
+name = "log-test"
+target = "log-test"
+timeout-ms = 15000
