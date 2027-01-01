@@ -137,16 +137,18 @@ Located in `test/`:
 Run:
 
 ```bash
-ctest
+vix test log:: --backend native -d /absolute/path/to/vix --fail-fast
 ```
 
 ## Dependencies
 
 This module depends on:
 
-- `vix::utils` (logging backend)
+- The workspace's verified fmt and spdlog providers
 
-No direct dependency on spdlog is exposed publicly.
+The native model propagates fmt's public usage requirements and keeps the
+logging implementation dependency private. Prepared CMake packages retain the
+`vix::log` consumer target and its required transitive usage.
 
 ## Design Goals Recap
 

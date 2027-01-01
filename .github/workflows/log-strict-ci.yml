@@ -1,178 +1,92 @@
 name: Log Strict CI
-
-on:
+'on':
   push:
-    branches: [main, master, dev]
+    branches:
+    - main
+    - master
+    - dev
     paths:
-      - ".github/workflows/log-strict-ci.yml"
-      - "CMakeLists.txt"
-      - "cmake/**"
-      - "include/**"
-      - "src/**"
-      - "test/**"
-      - "README.md"
-      - "CHANGELOG.md"
-      - "vix.json"
+    - .github/workflows/log-strict-ci.yml
+    - CMakeLists.txt
+    - cmake/**
+    - include/**
+    - src/**
+    - test/**
+    - README.md
+    - CHANGELOG.md
+    - vix.json
+    - vix.toml
   pull_request:
-    branches: [main, master, dev]
+    branches:
+    - main
+    - master
+    - dev
     paths:
-      - ".github/workflows/log-strict-ci.yml"
-  workflow_dispatch:
-
+    - .github/workflows/log-strict-ci.yml
+    - vix.toml
+  workflow_dispatch: null
 permissions:
   contents: read
-
 env:
-  DEPS: >
-    build-essential
-    cmake
-    ninja-build
-    clang
-    llvm
-    lld
-    g++
-    cppcheck
-    clang-tidy
-    valgrind
-    pkg-config
-    git
-    libspdlog-dev
-    libfmt-dev
   BUILD_JOBS: 2
-
 jobs:
   build-test-sanitized:
     name: Sanitized Build and Tests (${{ matrix.compiler }})
-    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        compiler: [clang, gcc]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install deps
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Select compiler
-        run: |
-          if [ "${{ matrix.compiler }}" = "clang" ]; then
-            echo "CC=clang" >> $GITHUB_ENV
-            echo "CXX=clang++" >> $GITHUB_ENV
-          else
-            echo "CC=gcc" >> $GITHUB_ENV
-            echo "CXX=g++" >> $GITHUB_ENV
-          fi
-
-      - name: Configure
-        run: |
-          cmake -G Ninja -S . -B build \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DVIX_LOG_BUILD_TESTS=ON \
-            -DVIX_ENABLE_SANITIZERS=ON \
-
-      - name: Build
-        run: cmake --build build -j${BUILD_JOBS}
-
-      - name: Run tests
-        run: ctest --test-dir build --output-on-failure
-
+        compiler:
+        - clang
+        - gcc
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: log
+      identity: build-test-sanitized
+      mode: sanitized
+      runner: ubuntu-24.04
+      matrix-json: ${{ toJSON(matrix) }}
+      policies-json: '[{}]'
+      timeout-minutes: 60
   static-analysis:
     name: Static Analysis
-    runs-on: ubuntu-24.04
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install deps
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Configure
-        run: |
-          cmake -G Ninja -S . -B build \
-            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
-            -DVIX_LOG_BUILD_TESTS=ON \
-
-      - name: clang-tidy
-        run: |
-          find src test -name '*.cpp' | xargs -r clang-tidy -p build || true
-
-      - name: cppcheck
-        run: |
-          cppcheck --enable=all --std=c++20 include src test || true
-
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: log
+      identity: static-analysis
+      mode: analysis
+      runner: ubuntu-24.04
+      matrix-json: '{}'
+      policies-json: '[{"build_type":"Debug","examples":true}]'
+      timeout-minutes: 60
   valgrind:
     name: Valgrind
-    runs-on: ubuntu-24.04
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install deps
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Configure
-        run: |
-          cmake -G Ninja -S . -B build \
-            -DVIX_LOG_BUILD_TESTS=ON \
-
-      - name: Build
-        run: cmake --build build -j${BUILD_JOBS}
-
-      - name: Run valgrind
-        run: |
-          for exe in $(find build/test -type f -executable); do
-            valgrind --leak-check=full "$exe" || true
-          done
-
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: log
+      identity: valgrind
+      mode: valgrind
+      runner: ubuntu-24.04
+      matrix-json: '{}'
+      policies-json: '[{"build_type":"Debug","examples":true}]'
+      timeout-minutes: 60
   package-smoke:
     name: Package Smoke
-    runs-on: ubuntu-24.04
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install deps
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y $DEPS
-
-      - name: Install log
-        run: |
-          cmake -S . -B build \
-            -DCMAKE_PREFIX_PATH=$PWD/stage \
-            -DCMAKE_INSTALL_PREFIX=$PWD/stage
-          cmake --build build
-          cmake --install build
-
-      - name: Smoke test
-        run: |
-          mkdir smoke
-          cat > smoke/CMakeLists.txt <<EOF
-          cmake_minimum_required(VERSION 3.20)
-          project(log_smoke)
-          find_package(vix_log CONFIG REQUIRED)
-          add_executable(main main.cpp)
-          target_link_libraries(main vix::log)
-          EOF
-
-          echo '#include <iostream>
-          int main(){std::cout<<"ok";}' > smoke/main.cpp
-
-          cmake -S smoke -B smoke/build -DCMAKE_PREFIX_PATH=$PWD/stage
-          cmake --build smoke/build
-
+    uses: vixcpp/vix/.github/workflows/native-module-qualification.yml@next
+    with:
+      member: log
+      identity: package-smoke
+      mode: package
+      runner: ubuntu-24.04
+      matrix-json: '{}'
+      policies-json: '[{"build_type":"Release","tests":false,"examples":false}]'
+      timeout-minutes: 60
   summary:
     name: Summary
-    needs: [build-test-sanitized, static-analysis, valgrind, package-smoke]
+    needs:
+    - build-test-sanitized
+    - static-analysis
+    - valgrind
+    - package-smoke
     runs-on: ubuntu-24.04
-
     steps:
-      - run: echo "Log strict CI passed"
+    - run: echo "Log strict CI passed"
